@@ -93,6 +93,7 @@ export type ListeningPart = {
   title: string
   context: string
   scenario: string
+  audioUrl?: string
   segments: Segment[]
   groups: Group[]
 }
