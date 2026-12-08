@@ -1,9 +1,10 @@
 import { useEffect, useState, lazy, Suspense } from 'react'
 import {
   LayoutDashboard, CalendarCheck, LineChart, GraduationCap, Compass, SpellCheck, BookA, Headphones, BookOpen, PenLine, Mic,
-  Dumbbell, Timer, Layers, NotebookTabs, Bot, Library, Settings as SettingsIcon, Moon, Sun, Menu, X,
+  Dumbbell, Timer, Layers, NotebookTabs, Bot, Library, Settings as SettingsIcon, Moon, Sun, Menu, X, Cloud, User,
 } from 'lucide-react'
 import { setState, useRoute, useStore, navigate } from './lib/store'
+import { useCloudSync } from './lib/cloudSync'
 import { daysUntil } from './lib/analytics'
 import { LangSwitch } from './components/Explain'
 import { cx } from './components/ui'
@@ -69,6 +70,7 @@ export default function App() {
   const due = useStore((s) => s.cards.filter((c) => c.due <= Date.now()).length)
   const openMistakes = useStore((s) => s.mistakes.filter((m) => !m.resolved).length)
   const [open, setOpen] = useState(false)
+  const cloud = useCloudSync()
   const days = daysUntil(examDate)
 
   useEffect(() => {
@@ -147,6 +149,25 @@ export default function App() {
               <button onClick={() => navigate('plan')} className="hidden items-baseline gap-1.5 rounded-md border border-line px-2.5 py-1 text-xs md:flex" title="Days until your exam">
                 <span className="font-serif text-base leading-none text-ink">{Math.max(0, days)}</span>
                 <span className="text-muted">{days === 1 ? 'day' : 'days'} to exam</span>
+              </button>
+            )}
+            {cloud.configured && (
+              <button
+                onClick={() => navigate('settings')}
+                className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-xs text-muted hover:border-accent hover:text-ink"
+                title={cloud.user ? `Signed in as ${cloud.user.email}` : 'Sign in to sync your progress'}
+              >
+                {cloud.user ? (
+                  <>
+                    <Cloud size={14} className={cloud.syncStatus === 'error' ? 'text-red-500' : 'text-accent'} />
+                    <span className="hidden max-w-[120px] truncate sm:inline">{cloud.user.email}</span>
+                  </>
+                ) : (
+                  <>
+                    <User size={14} />
+                    <span className="hidden sm:inline">Sign in</span>
+                  </>
+                )}
               </button>
             )}
             <button aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => setState((s) => ({ settings: { ...s.settings, theme: s.settings.theme === 'dark' ? 'light' : 'dark' } }))} className="rounded-md p-2 text-muted hover:bg-sunken hover:text-ink">
