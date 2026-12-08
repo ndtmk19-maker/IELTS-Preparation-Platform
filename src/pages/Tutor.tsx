@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Send, X, Trash2 } from 'lucide-react'
+import { Send, Sparkles, X, Trash2 } from 'lucide-react'
 import { useStore, setState, navigate, getState } from '../lib/store'
 import { tutorReply, hasArabic, type TutorReply } from '../lib/tutor'
+import { askAiTutor } from '../lib/aiClient'
 import { ExerciseItem } from '../components/Exercise'
 import { Explain } from '../components/Explain'
 import { Badge, Button, PageHeader, cx } from '../components/ui'
@@ -16,24 +17,52 @@ export default function Tutor() {
   const ctx = useStore((s) => s.tutorContext)
   const [msgs, setMsgs] = useState<Msg[]>(() => stored.map((m) => ({ role: m.role, text: m.text, at: m.at, reply: m.role === 'tutor' ? { text: { en: m.text, ar: m.ar || '' }, refs: m.refs || [], routes: [], grounded: true } : undefined })))
   const [input, setInput] = useState('')
+  const [busy, setBusy] = useState(false)
   const end = useRef<HTMLDivElement>(null)
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }) }, [msgs])
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }) }, [msgs, busy])
   useEffect(() => { if (ctx && !input) setInput('Explain this to me') }, [ctx]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const send = (text: string) => {
+  const send = async (text: string) => {
     const q = text.trim()
-    if (!q) return
-    const r = tutorReply(q, getState(), ctx)
+    if (!q || busy) return
     const now = Date.now()
-    setMsgs((m) => [...m, { role: 'user', text: q, at: now }, { role: 'tutor', text: r.text.en, reply: r, at: now + 1 }])
-    setState((s) => ({ tutor: [...s.tutor, { role: 'user' as const, text: q, at: now }, { role: 'tutor' as const, text: r.text.en, ar: r.text.ar, at: now + 1, refs: r.refs }].slice(-200) }))
+    const snapshot = getState()
+    setMsgs((m) => [...m, { role: 'user', text: q, at: now }])
     setInput('')
+
+    const wantsQuiz = /\b(quiz|test me|practice questions|exercises? on)\b/i.test(q) || /اختبرني|تمارين|اختبار قصير/.test(q)
+    let reply: TutorReply | null = null
+
+    if (!wantsQuiz) {
+      setBusy(true)
+      const openMistakes = snapshot.mistakes.filter((m) => !m.resolved)
+      const mistakesSummary = Array.from(new Set(openMistakes.map((m) => m.category))).slice(0, 5).join(', ')
+      const ai = await askAiTutor({
+        message: q,
+        context: ctx,
+        targetBand: snapshot.profile.targetBand,
+        mistakesSummary,
+      })
+      setBusy(false)
+      if (ai) {
+        reply = {
+          text: { en: ai.en, ar: ai.ar },
+          refs: ['Gemini AI'],
+          routes: [],
+          grounded: true,
+        }
+      }
+    }
+
+    const r = reply ?? tutorReply(q, snapshot, ctx)
+    setMsgs((m) => [...m, { role: 'tutor', text: r.text.en, reply: r, at: now + 1 }])
+    setState((s) => ({ tutor: [...s.tutor, { role: 'user' as const, text: q, at: now }, { role: 'tutor' as const, text: r.text.en, ar: r.text.ar, at: now + 1, refs: r.refs }].slice(-200) }))
   }
 
   return (
     <div className="flex h-[calc(100vh-9rem)] flex-col">
-      <PageHeader kicker="AI Personal Tutor · offline knowledge-base mode" title="Your tutor" actions={msgs.length > 0 ? <Button variant="ghost" size="sm" onClick={() => { setMsgs([]); setState(() => ({ tutor: [] })) }}><Trash2 size={14} /> Clear conversation</Button> : undefined}>
-        Answers are retrieved from the verified knowledge base, the grammar and strategy curriculum, the vocabulary bank and your own learning history. When the knowledge base has no verified answer, the tutor says so instead of guessing. Ask in English or Arabic.
+      <PageHeader kicker="AI Personal Tutor · Gemini AI + verified curriculum" title="Your tutor" actions={msgs.length > 0 ? <Button variant="ghost" size="sm" onClick={() => { setMsgs([]); setState(() => ({ tutor: [] })) }}><Trash2 size={14} /> Clear conversation</Button> : undefined}>
+        Ask in English or Arabic. Uses Gemini AI when configured on the server, with instant fallback to the verified IELTS knowledge base, interactive quizzes, and your mistake history.
       </PageHeader>
       {ctx && (
         <div className="mb-3 flex items-start gap-3 rounded-md border border-accent/40 bg-accent-soft/50 px-3 py-2 text-sm">
@@ -64,11 +93,19 @@ export default function Tutor() {
             )}
           </div>
         ))}
+        {busy && (
+          <div className="flex justify-start">
+            <div className="inline-flex items-center gap-2 rounded-2xl rounded-bl-sm border border-line bg-surface px-4 py-3 text-sm text-muted">
+              <Sparkles size={14} className="animate-pulse text-accent" />
+              <span>Thinking…</span>
+            </div>
+          </div>
+        )}
         <div ref={end} />
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); send(input) }} className="mt-4 flex gap-2 border-t border-line pt-4">
-        <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input) } }} dir={hasArabic(input) ? 'rtl' : undefined} rows={input.length > 120 ? 5 : 1} placeholder="Ask about a question type, grammar, a word, your mistakes… or paste an essay for a quick review" className="flex-1 resize-none rounded-md border border-line bg-surface px-3 py-2.5 text-[14.5px] outline-none focus:border-accent" aria-label="Message the tutor" />
-        <Button type="submit" disabled={!input.trim()}><Send size={15} /></Button>
+      <form onSubmit={(e) => { e.preventDefault(); void send(input) }} className="mt-4 flex gap-2 border-t border-line pt-4">
+        <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(input) } }} dir={hasArabic(input) ? 'rtl' : undefined} rows={input.length > 120 ? 5 : 1} placeholder="Ask about a question type, grammar, a word, your mistakes… or paste an essay for a quick review" className="flex-1 resize-none rounded-md border border-line bg-surface px-3 py-2.5 text-[14.5px] outline-none focus:border-accent" aria-label="Message the tutor" />
+        <Button type="submit" disabled={!input.trim() || busy}><Send size={15} /></Button>
       </form>
     </div>
   )

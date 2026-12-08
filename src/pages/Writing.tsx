@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Clock, RotateCcw, MessageCircleQuestion } from 'lucide-react'
+import { ArrowRight, Clock, RotateCcw, MessageCircleQuestion, Sparkles } from 'lucide-react'
 import { TASK1, TASK2, LADDER, type Task1, type Task2 } from '../data/writing'
 import { WRITING_LESSONS } from '../data/writingLessons'
 import { GRAMMAR_BY_ID } from '../data/grammar'
 import { evaluateWriting, type Evaluation, type Issue } from '../lib/writingEval'
+import { askAiWritingReview, type AiWritingReview } from '../lib/aiClient'
 import { navigate, useStore, setState, saveDraft, clearDraft, getState, recordMistake, logStudy, askTutor } from '../lib/store'
 import { getQuery } from '../lib/query'
 import { shuffle, uid, wordCount } from '../lib/answer'
@@ -214,11 +215,25 @@ function Highlighted({ text, issues, onPick, picked }: { text: string; issues: I
 function Report({ ev, text, task, kind, onRewrite }: { ev: Evaluation; text: string; task: Task1 | Task2; kind: 1 | 2; onRewrite: () => void }) {
   const [picked, setPicked] = useState<number | null>(null)
   const [view, setView] = useState<'original' | 'minimal' | 'corrected' | 'models'>('original')
+  const [aiReview, setAiReview] = useState<AiWritingReview | null>(null)
+  const [aiLoading, setAiLoading] = useState(true)
   const subs = useStore((s) => s.writing.filter((w) => w.taskId === task.id))
   const ladder = LADDER[task.id]
   const prev = subs.length >= 2 ? subs[subs.length - 2] : null
   const legend: [string, string][] = [['grammar', 'Grammar'], ['vocabulary', 'Vocabulary'], ['spelling', 'Spelling'], ['punctuation', 'Punctuation'], ['cohesion', 'Cohesion'], ['style', 'Style / register']]
   const iss = picked != null ? ev.issues[picked] : null
+
+  useEffect(() => {
+    let active = true
+    setAiLoading(true)
+    askAiWritingReview({ essay: text, taskKind: kind, taskPrompt: task.prompt }).then((res) => {
+      if (!active) return
+      setAiReview(res)
+      setAiLoading(false)
+    })
+    return () => { active = false }
+  }, [text, kind, task.prompt])
+
   return (
     <div className="space-y-6">
       <Disclaimer>Heuristic estimate produced by a transparent rule-based evaluator that applies the public IELTS criteria. It is not an examiner score, does not award above Band 8, and cannot judge ideas as a human examiner would.</Disclaimer>
@@ -226,6 +241,54 @@ function Report({ ev, text, task, kind, onRewrite }: { ev: Evaluation; text: str
         <div className="bg-surface p-5"><div className="text-[11px] uppercase tracking-wider text-muted">Estimated Task {kind} band</div><div className="font-serif text-6xl">{ev.band.toFixed(1)}</div>{prev && <div className={cx('text-xs', ev.band >= prev.band ? 'text-good' : 'text-bad')}>{ev.band >= prev.band ? '+' : ''}{(ev.band - prev.band).toFixed(1)} vs previous</div>}</div>
         {ev.criteria.map((c) => <div key={c.key} className="bg-surface p-5"><div className="text-[11px] uppercase tracking-wider text-muted">{c.label}</div><div className="font-serif text-3xl">{c.band.toFixed(1)}</div></div>)}
       </div>
+
+      {aiLoading && (
+        <div className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-muted">
+          <Sparkles size={15} className="animate-pulse text-accent" />
+          <span>Running Gemini AI examiner review…</span>
+        </div>
+      )}
+      {aiReview && (
+        <Panel title="Gemini AI examiner review" aside={<Badge tone="accent">Estimated Band {aiReview.band?.toFixed?.(1) ?? aiReview.band}</Badge>}>
+          <div className="space-y-4">
+            {aiReview.summaryAr && (
+              <p dir="rtl" className="rounded-md bg-sunken px-3 py-2.5 text-sm leading-relaxed text-ink">{aiReview.summaryAr}</p>
+            )}
+            <div className="grid gap-3 md:grid-cols-2">
+              {aiReview.criteria?.map((c) => (
+                <div key={c.key} className="rounded-md border border-line p-3">
+                  <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted">
+                    <span>{c.label}</span>
+                    <span className="font-serif text-base text-ink">{c.band?.toFixed?.(1) ?? c.band}</span>
+                  </div>
+                  <p className="mt-1.5 text-sm text-ink">{c.feedbackEn}</p>
+                  {c.feedbackAr && <p dir="rtl" className="mt-1 text-xs text-muted">{c.feedbackAr}</p>}
+                </div>
+              ))}
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              {aiReview.strengths?.length > 0 && (
+                <div>
+                  <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-good">Strengths</div>
+                  <ul className="list-disc space-y-1 pl-4 text-sm">{aiReview.strengths.map((s, i) => <li key={i}>{s}</li>)}</ul>
+                </div>
+              )}
+              {aiReview.improvements?.length > 0 && (
+                <div>
+                  <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-warn">Priority improvements</div>
+                  <ul className="list-disc space-y-1 pl-4 text-sm">{aiReview.improvements.map((s, i) => <li key={i}>{s}</li>)}</ul>
+                </div>
+              )}
+            </div>
+            {aiReview.correctedEssay && (
+              <details className="rounded-md border border-line bg-paper p-3 text-sm">
+                <summary className="cursor-pointer font-medium text-accent">View AI-improved Band 7.5+ version</summary>
+                <div className="mt-2 whitespace-pre-wrap font-serif text-[16px] leading-relaxed text-ink">{aiReview.correctedEssay}</div>
+              </details>
+            )}
+          </div>
+        </Panel>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Panel title="Your text" aside={<Tabs value={view} onChange={setView} items={[{ value: 'original', label: 'Marked' }, { value: 'minimal', label: 'Minimal fixes' }, { value: 'corrected', label: 'Corrected' }, ...(ladder ? [{ value: 'models' as const, label: 'Band 5–9 models' }] : [])]} />}>
