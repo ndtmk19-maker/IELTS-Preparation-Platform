@@ -133,6 +133,16 @@ export function useCloudSync() {
       const { data, error } = await supabase.auth.signUp({ email: email.trim(), password })
       return { error: error?.message ?? null, needsConfirmation: !error && !data.session }
     },
+    async signInWithGoogle() {
+      if (!supabase) return { error: 'Supabase is not configured.' }
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+        },
+      })
+      return { error: error?.message ?? null }
+    },
     async signOut() {
       if (!supabase) return
       await supabase.auth.signOut()
