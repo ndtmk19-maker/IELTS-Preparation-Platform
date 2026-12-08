@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Mic, Square, Play, Volume2, Keyboard, RotateCcw } from 'lucide-react'
+import { Mic, Square, Play, Volume2, Keyboard, RotateCcw, Sparkles } from 'lucide-react'
 import { PART1, CUECARDS, SPEAKING_PHRASES, type CueCard } from '../data/speaking'
 import { VOCAB } from '../data/vocab'
 import { getRecognition, speak, stopSpeaking, sttSupported } from '../lib/speech'
 import { putRecording, getRecording } from '../lib/recordings'
 import { evaluateSpeech, applyFixes, findIssues, type SpeechEval } from '../lib/writingEval'
+import { askAiSpeakingReview, type AiSpeakingReview } from '../lib/aiClient'
 import { addAttempt, askTutor, logStudy, recordMistake, setState, useStore } from '../lib/store'
 import { uid, shuffle, wordCount } from '../lib/answer'
 import { Explain } from '../components/Explain'
@@ -276,6 +277,25 @@ const MODEL: Record<string, string> = {
 function SpeakingReport({ turns, ev, onAgain }: { turns: Turn[]; ev: SpeechEval; onAgain: () => void }) {
   const topicWords = VOCAB.filter((v) => turns.some((t) => t.q.toLowerCase().includes(v.cat.toLowerCase().split(' ')[0]))).slice(0, 6)
   const suggestions = topicWords.length ? topicWords : shuffle(VOCAB.filter((v) => v.band <= 7), 0.3).slice(0, 6)
+  const [aiReview, setAiReview] = useState<AiSpeakingReview | null>(null)
+  const [aiLoading, setAiLoading] = useState(turns.some((t) => t.a.trim().length > 0))
+
+  useEffect(() => {
+    const valid = turns.filter((t) => t.a.trim().length > 0)
+    if (!valid.length) {
+      setAiLoading(false)
+      return
+    }
+    let active = true
+    setAiLoading(true)
+    askAiSpeakingReview(valid.map((t) => ({ part: t.part, q: t.q, a: t.a, seconds: t.seconds }))).then((res) => {
+      if (!active) return
+      setAiReview(res)
+      setAiLoading(false)
+    })
+    return () => { active = false }
+  }, [turns])
+
   return (
     <div className="space-y-6">
       <Disclaimer>{ev.note.en}</Disclaimer>
@@ -283,6 +303,54 @@ function SpeakingReport({ turns, ev, onAgain }: { turns: Turn[]; ev: SpeechEval;
         <div className="bg-surface p-5"><div className="text-[11px] uppercase tracking-wider text-muted">Provisional band</div><div className="font-serif text-5xl">{ev.band?.toFixed(1) ?? '—'}</div></div>
         {ev.criteria.map((c) => <div key={c.key} className="bg-surface p-5"><div className="text-[11px] uppercase tracking-wider text-muted">{c.label}</div><div className="font-serif text-3xl">{c.band?.toFixed(1) ?? 'n/a'}</div></div>)}
       </div>
+      {aiLoading && (
+        <div className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-muted">
+          <Sparkles size={15} className="animate-pulse text-accent" />
+          <span>Running Gemini AI speaking examiner review…</span>
+        </div>
+      )}
+      {aiReview && (
+        <Panel title="Gemini AI speaking examiner review" aside={<Badge tone="accent">Estimated Band {aiReview.band?.toFixed?.(1) ?? aiReview.band}</Badge>}>
+          <div className="space-y-4">
+            {aiReview.summaryAr && (
+              <p dir="rtl" className="rounded-md bg-sunken px-3 py-2.5 text-sm leading-relaxed text-ink">{aiReview.summaryAr}</p>
+            )}
+            <div className="grid gap-3 md:grid-cols-3">
+              {aiReview.criteria?.map((c) => (
+                <div key={c.key} className="rounded-md border border-line p-3">
+                  <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted">
+                    <span>{c.label}</span>
+                    <span className="font-serif text-base text-ink">{c.band?.toFixed?.(1) ?? c.band}</span>
+                  </div>
+                  <p className="mt-1.5 text-sm text-ink">{c.feedbackEn}</p>
+                  {c.feedbackAr && <p dir="rtl" className="mt-1 text-xs text-muted">{c.feedbackAr}</p>}
+                </div>
+              ))}
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              {aiReview.strengths?.length > 0 && (
+                <div>
+                  <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-good">Strengths</div>
+                  <ul className="list-disc space-y-1 pl-4 text-sm">{aiReview.strengths.map((s, i) => <li key={i}>{s}</li>)}</ul>
+                </div>
+              )}
+              {aiReview.improvements?.length > 0 && (
+                <div>
+                  <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-warn">Priority improvements</div>
+                  <ul className="list-disc space-y-1 pl-4 text-sm">{aiReview.improvements.map((s, i) => <li key={i}>{s}</li>)}</ul>
+                </div>
+              )}
+            </div>
+            {aiReview.sampleUpgrade && (
+              <details className="rounded-md border border-line bg-paper p-3 text-sm">
+                <summary className="cursor-pointer font-medium text-accent">View AI-improved Band 7.5+ spoken sample</summary>
+                <p className="mt-2 whitespace-pre-wrap font-serif text-[16px] leading-relaxed text-ink">{aiReview.sampleUpgrade}</p>
+                <Button size="sm" variant="ghost" className="mt-2" onClick={() => speak(aiReview.sampleUpgrade, { accent: 'en-GB', gender: 'f' })}><Volume2 size={13} /> Listen</Button>
+              </details>
+            )}
+          </div>
+        </Panel>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Fluency analysis">
           <dl className="grid grid-cols-2 gap-3 text-sm">

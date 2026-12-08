@@ -173,5 +173,42 @@ Return ONLY valid JSON: {"ar": "concise accurate Arabic meaning (1-4 words or sh
     }
   }
 
+  if (mode === 'speaking') {
+    const { turns } = body as { turns?: { part: number; q: string; a: string; seconds: number }[] }
+    const validTurns = (turns || []).filter((t) => t.a && t.a.trim().length > 0)
+    if (!validTurns.length) {
+      return res.status(400).json({ error: 'No spoken transcript to evaluate' })
+    }
+
+    const system = `You are an IELTS Academic Speaking examiner providing an estimated evaluation of the student's transcript (not an official score; note that pronunciation is not scored from text).
+Return ONLY valid JSON with this exact schema:
+{
+  "band": number (0.5 increments from 3.5 to 9.0),
+  "criteria": [
+    {"key": "fluency", "label": "Fluency & Coherence", "band": number, "feedbackEn": "concise feedback", "feedbackAr": "ملاحظة بالعربية"},
+    {"key": "lexical", "label": "Lexical Resource", "band": number, "feedbackEn": "...", "feedbackAr": "..."},
+    {"key": "grammar", "label": "Grammatical Range & Accuracy", "band": number, "feedbackEn": "...", "feedbackAr": "..."}
+  ],
+  "strengths": ["string", "string"],
+  "improvements": ["actionable fix 1", "actionable fix 2", "actionable fix 3"],
+  "sampleUpgrade": "a Band 7.5+ natural spoken version of the student's longest answer",
+  "summaryAr": "ملخص واضح بالعربية لأهم نقاط القوة وما يجب تحسينه في المحادثة"
+}`
+
+    const prompt = validTurns
+      .map((t, i) => `Turn ${i + 1} (Part ${t.part}, ${t.seconds}s)\nQuestion: ${t.q}\nAnswer: ${t.a}`)
+      .join('\n\n')
+
+    const out = await callGemini(prompt, system, true)
+    if (out.status !== 200) return res.status(out.status).json({ error: out.error })
+
+    try {
+      const parsed = JSON.parse(out.raw)
+      return res.status(200).json({ ...parsed, model: MODEL })
+    } catch {
+      return res.status(502).json({ error: 'Invalid JSON from AI model' })
+    }
+  }
+
   return res.status(400).json({ error: 'Invalid mode' })
 }

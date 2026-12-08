@@ -60,3 +60,23 @@ export type AiWordDefinition = {
 export function askAiWordMeaning(params: { word: string; context?: string }) {
   return postAi<AiWordDefinition>({ mode: 'define', ...params })
 }
+
+export type AiSpeakingReview = {
+  band: number
+  criteria: {
+    key: 'fluency' | 'lexical' | 'grammar'
+    label: string
+    band: number
+    feedbackEn: string
+    feedbackAr: string
+  }[]
+  strengths: string[]
+  improvements: string[]
+  sampleUpgrade: string
+  summaryAr: string
+  model?: string
+}
+
+export function askAiSpeakingReview(turns: { part: number; q: string; a: string; seconds: number }[]) {
+  return postAi<AiSpeakingReview>({ mode: 'speaking', turns })
+}
