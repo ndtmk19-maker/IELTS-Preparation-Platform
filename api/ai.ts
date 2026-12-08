@@ -142,5 +142,36 @@ Return ONLY valid JSON with this exact schema:
     }
   }
 
+  if (mode === 'define') {
+    const { word, context } = body as { word?: string; context?: string }
+    const w = (word || '').trim()
+    if (!w) return res.status(400).json({ error: 'Missing word' })
+
+    const system = `You are an English-Arabic academic dictionary for IELTS learners.
+Return ONLY valid JSON: {"ar": "concise accurate Arabic meaning (1-4 words or short phrase)", "pos": "part of speech", "def": "short English definition"}`
+
+    const prompt = [
+      `Word: ${w}`,
+      context ? `Context sentence: ${context}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n')
+
+    const out = await callGemini(prompt, system, true)
+    if (out.status !== 200) return res.status(out.status).json({ error: out.error })
+
+    try {
+      const parsed = JSON.parse(out.raw) as { ar?: string; pos?: string; def?: string }
+      return res.status(200).json({
+        ar: parsed.ar || '',
+        pos: parsed.pos || '',
+        def: parsed.def || '',
+        model: MODEL,
+      })
+    } catch {
+      return res.status(502).json({ error: 'Invalid JSON from AI model' })
+    }
+  }
+
   return res.status(400).json({ error: 'Invalid mode' })
 }

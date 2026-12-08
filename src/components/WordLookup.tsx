@@ -3,10 +3,12 @@ import { BookmarkPlus, Check, Volume2, X } from 'lucide-react'
 import { addVocab, useStore } from '../lib/store'
 import { GLOSSARY, VOCAB_BY_WORD } from '../data/vocab'
 import { speak } from '../lib/speech'
+import { askAiWordMeaning } from '../lib/aiClient'
 import { Badge, Button } from './ui'
 
 type Remote = { phonetic?: string; defs: { pos: string; def: string; ex?: string }[]; synonyms: string[] } | 'loading' | 'error' | null
 const cache = new Map<string, Remote>()
+const arCache = new Map<string, string | null>()
 
 export function useLookup() {
   const [word, setWord] = useState<{ w: string; x: number; y: number; context: string } | null>(null)
@@ -20,12 +22,15 @@ export function WordPopover({ word, x, y, context, onClose }: { word: string; x:
   const gl = GLOSSARY[w]
   const saved = useStore((s) => !!s.vocab[w])
   const [remote, setRemote] = useState<Remote>(cache.get(w) ?? null)
+  const [aiAr, setAiAr] = useState<string | null>(arCache.get(w) ?? null)
+  const [aiArLoading, setAiArLoading] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const ctxSentence = context.split(/(?<=[.!?])\s+/).find((s) => s.toLowerCase().includes(w))
 
   useEffect(() => {
     if (local || cache.has(w)) return
     setRemote('loading')
-    // Free public dictionary API (English only). Arabic meanings come from the local verified bank.
+    // Free public dictionary API (English only). Arabic meanings come from the local verified bank or Gemini AI fallback.
     fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w))
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d: any[]) => {
@@ -45,6 +50,24 @@ export function WordPopover({ word, x, y, context, onClose }: { word: string; x:
   }, [w, local])
 
   useEffect(() => {
+    if (local?.ar || gl?.ar || !w) return
+    if (arCache.has(w)) {
+      setAiAr(arCache.get(w) ?? null)
+      return
+    }
+    let active = true
+    setAiArLoading(true)
+    askAiWordMeaning({ word: w, context: ctxSentence }).then((res) => {
+      if (!active) return
+      const val = res?.ar?.trim() || null
+      arCache.set(w, val)
+      setAiAr(val)
+      setAiArLoading(false)
+    })
+    return () => { active = false }
+  }, [w, local, gl, ctxSentence])
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     const onDown = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && onClose()
     window.addEventListener('keydown', onKey)
@@ -57,8 +80,8 @@ export function WordPopover({ word, x, y, context, onClose }: { word: string; x:
 
   const left = Math.min(x, window.innerWidth - 340)
   const top = Math.min(y + 12, window.innerHeight - 360)
-  const ctxSentence = context.split(/(?<=[.!?])\s+/).find((s) => s.toLowerCase().includes(w))
   const enDef = local?.def || gl?.def || (remote && typeof remote === 'object' ? remote.defs[0]?.def : '')
+  const arMeaning = local?.ar || gl?.ar || aiAr || undefined
 
   return (
     <div ref={ref} role="dialog" aria-label={'Definition of ' + w} className="fixed z-50 w-[320px] rounded-lg border border-line bg-surface p-4 shadow-xl" style={{ left, top }}>
@@ -80,8 +103,10 @@ export function WordPopover({ word, x, y, context, onClose }: { word: string; x:
         {enDef && <p className="text-ink">{enDef}</p>}
         {remote === 'loading' && <p className="text-muted">Looking up…</p>}
         {remote === 'error' && !gl && <p className="text-muted">No dictionary entry found (or offline).</p>}
-        {(local?.ar || gl?.ar) ? (
-          <p lang="ar" dir="rtl" className="text-[15px] text-ink">{local?.ar || gl?.ar}</p>
+        {arMeaning ? (
+          <p lang="ar" dir="rtl" className="text-[15px] text-ink">{arMeaning}</p>
+        ) : aiArLoading ? (
+          <p className="text-xs text-muted">Translating to Arabic…</p>
         ) : (
           <p className="text-xs text-muted">Arabic meaning available for words in the verified bank only.</p>
         )}
@@ -90,7 +115,7 @@ export function WordPopover({ word, x, y, context, onClose }: { word: string; x:
         {local && <p className="text-xs italic text-muted">“{local.ex[0]}”</p>}
         {ctxSentence && <p className="rounded bg-sunken px-2 py-1.5 text-xs text-muted">In this text: <span className="text-ink">{ctxSentence}</span></p>}
       </div>
-      <Button size="sm" variant={saved ? 'soft' : 'outline'} className="mt-3 w-full" disabled={saved} onClick={() => addVocab(w, 'lookup', { en: enDef || undefined, ar: local?.ar || gl?.ar })}>
+      <Button size="sm" variant={saved ? 'soft' : 'outline'} className="mt-3 w-full" disabled={saved} onClick={() => addVocab(w, 'lookup', { en: enDef || undefined, ar: arMeaning })}>
         {saved ? <><Check size={14} /> In your Vocabulary Bank</> : <><BookmarkPlus size={14} /> Add to Vocabulary Bank</>}
       </Button>
     </div>

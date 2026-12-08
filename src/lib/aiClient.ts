@@ -50,3 +50,13 @@ export function askAiWritingReview(params: {
 }) {
   return postAi<AiWritingReview>({ mode: 'writing', ...params })
 }
+
+export type AiWordDefinition = {
+  ar: string
+  pos?: string
+  def?: string
+}
+
+export function askAiWordMeaning(params: { word: string; context?: string }) {
+  return postAi<AiWordDefinition>({ mode: 'define', ...params })
+}
