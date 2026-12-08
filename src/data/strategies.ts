@@ -1,0 +1,232 @@
+import type { Bi, QType } from '../lib/types'
+
+export type Strategy = {
+  id: string
+  skill: 'Reading' | 'Listening' | 'Writing' | 'Speaking'
+  title: string
+  qtypes: QType[]
+  level: 1 | 2 | 3
+  measures: Bi
+  recognise: string
+  steps: Bi[]
+  time: Bi
+  traps: Bi[]
+  worked: { question: string; reasoning: string[] }
+  practice?: { route: string; label: string }
+  sources: string[] // source registry ids
+}
+
+const b = (en: string, ar: string): Bi => ({ en, ar })
+
+export const STRATEGIES: Strategy[] = [
+  {
+    id: 's-tfng', skill: 'Reading', title: 'True / False / Not Given', qtypes: ['tfng'], level: 1,
+    measures: b('Whether you can compare a factual statement precisely with the information in the text.', 'قدرتك على مقارنة عبارة معلوماتية بدقة مع ما يقوله النص.'),
+    recognise: 'Instructions say "Do the following statements agree with the information given in the passage?" with TRUE / FALSE / NOT GIVEN.',
+    steps: [
+      b('Underline keywords in the statement, especially names, numbers and qualifiers (all, most, only, more).', 'ضع خطاً تحت الكلمات المفتاحية، خاصة الأسماء والأرقام وكلمات التقييد مثل all وmost وonly وmore.'),
+      b('Scan for the names/numbers; questions follow the order of the text.', 'امسح النص بحثاً عن الأسماء والأرقام؛ الأسئلة تتبع ترتيب النص.'),
+      b('Read the sentence(s) carefully and compare meaning, not words.', 'اقرأ الجملة بعناية وقارن المعنى لا الكلمات.'),
+      b('TRUE = same meaning; FALSE = text says the opposite; NOT GIVEN = text does not say either way.', 'TRUE = نفس المعنى، FALSE = النص يقول العكس، NOT GIVEN = النص لا يحدد.'),
+    ],
+    time: b('About 1 minute per statement. If you cannot find it after 90 seconds, choose NOT GIVEN provisionally and flag it.', 'حوالي دقيقة لكل عبارة. إن لم تجدها بعد 90 ثانية فاختر NOT GIVEN مؤقتاً وضع علامة للمراجعة.'),
+    traps: [
+      b('Using your own knowledge instead of the text.', 'الاعتماد على معلوماتك الشخصية بدل النص.'),
+      b('Confusing FALSE and NOT GIVEN: FALSE needs a contradiction in the text.', 'الخلط بين FALSE وNOT GIVEN: الإجابة FALSE تتطلب تناقضاً صريحاً في النص.'),
+      b('Ignoring qualifiers: "some" vs "all", "may" vs "will".', 'تجاهل كلمات التقييد مثل some مقابل all وmay مقابل will.'),
+    ],
+    worked: { question: 'Statement: "Plants in cities usually receive more chemical treatment than farm crops." Text: "these plants are often treated with fewer pesticides than crops on intensive farms."', reasoning: ['Keyword: "more chemical treatment" ≈ pesticides.', 'Text says FEWER pesticides.', 'Opposite meaning → FALSE.'] },
+    practice: { route: 'reading/r-bees', label: 'Practise with "Rooftop Bees and the City" Q1–5' },
+    sources: ['ielts-format', 'ieltsliz', 'cam-official-guide'],
+  },
+  {
+    id: 's-ynng', skill: 'Reading', title: 'Yes / No / Not Given (writer\'s views)', qtypes: ['ynng'], level: 2,
+    measures: b("Whether you can identify the writer's opinions and claims, not just facts.", 'قدرتك على تحديد آراء الكاتب وادعاءاته وليس الحقائق فقط.'),
+    recognise: '"Do the following statements agree with the claims/views of the writer?" with YES / NO / NOT GIVEN.',
+    steps: [
+      b('Look for opinion signals: I believe, in my view, should, it is clear that, unfortunately.', 'ابحث عن مؤشرات الرأي مثل I believe وin my view وshould وunfortunately.'),
+      b('Separate reported facts from the writer\'s judgement.', 'افصل بين الحقائق المنقولة وحكم الكاتب نفسه.'),
+      b('YES = writer agrees; NO = writer disagrees; NOT GIVEN = writer\'s view not stated.', 'YES = الكاتب يوافق، NO = الكاتب يخالف، NOT GIVEN = رأيه غير مذكور.'),
+    ],
+    time: b('About 1 minute each; opinions often appear at paragraph ends.', 'حوالي دقيقة لكل عبارة؛ الآراء تظهر غالباً في نهايات الفقرات.'),
+    traps: [b('Treating a fact the writer reports as the writer\'s recommendation.', 'اعتبار حقيقة ينقلها الكاتب على أنها توصية منه.'), b('Missing hedging (may, might) that weakens a claim.', 'إغفال كلمات التخفيف مثل may التي تُضعف الادعاء.')],
+    worked: { question: 'Statement: "Governments should pay companies to introduce shorter weeks." Text reports Spain funding firms but gives no view on whether governments should.', reasoning: ['Opinion verb in statement: "should".', 'Writer only reports a fact about Spain.', 'No view on "should" → NOT GIVEN.'] },
+    practice: { route: 'reading/r-fourday', label: 'Practise Q20–23 in "Is the Four-Day Week the Future of Work?"' },
+    sources: ['ielts-format', 'delta-reading'],
+  },
+  {
+    id: 's-headings', skill: 'Reading', title: 'Matching Headings', qtypes: ['heading'], level: 2,
+    measures: b('Whether you can identify the main idea of a paragraph rather than details.', 'قدرتك على تحديد الفكرة الرئيسية للفقرة لا التفاصيل.'),
+    recognise: 'A list of headings (i, ii, iii…) and paragraphs A–F; more headings than paragraphs.',
+    steps: [
+      b('Read the headings first and note the key concept in each.', 'اقرأ العناوين أولاً وحدد المفهوم الرئيسي لكل منها.'),
+      b('Read each paragraph\'s first and last sentences, then skim the middle.', 'اقرأ الجملة الأولى والأخيرة في كل فقرة ثم تصفّح الوسط.'),
+      b('Summarise the paragraph in 3–5 words of your own, then match.', 'لخّص الفقرة في 3–5 كلمات من عندك ثم طابق.'),
+      b('Do the easiest paragraphs first; eliminate used headings.', 'ابدأ بالفقرات الأسهل واستبعد العناوين المستخدمة.'),
+    ],
+    time: b('Roughly 1–1.5 minutes per paragraph.', 'حوالي دقيقة إلى دقيقة ونصف لكل فقرة.'),
+    traps: [b('Matching a heading because one word appears in the paragraph.', 'اختيار عنوان لأن كلمة منه ظهرت في الفقرة.'), b('Choosing a heading that describes only a detail.', 'اختيار عنوان يصف تفصيلاً فقط.')],
+    worked: { question: 'Paragraph C discusses why companies in the trial were small and office-based. Distractor: "The cost of hiring additional staff".', reasoning: ['Main idea: participants were not typical.', 'Hiring staff is a supporting example.', 'Answer: "Why the participants may not be typical".'] },
+    practice: { route: 'reading/r-fourday', label: 'Practise Q14–19' },
+    sources: ['ielts-format', 'ieltsliz', 'cam-trainer2'],
+  },
+  {
+    id: 's-matchinfo', skill: 'Reading', title: 'Matching Information', qtypes: ['matchInfo'], level: 2,
+    measures: b('Scanning for specific information such as a reason, example, comparison or description.', 'المسح السريع لإيجاد معلومة محددة مثل سبب أو مثال أو مقارنة.'),
+    recognise: '"Which paragraph contains the following information?" — paragraphs may be used more than once.',
+    steps: [b('Identify the TYPE of information (an example? a comparison? a reason?).', 'حدّد نوع المعلومة المطلوبة: مثال؟ مقارنة؟ سبب؟'), b('Questions are NOT in text order; do the most specific first.', 'الأسئلة ليست بترتيب النص؛ ابدأ بالأكثر تحديداً.'), b('Scan for paraphrases of the content words.', 'ابحث عن إعادة صياغة الكلمات الأساسية.')],
+    time: b('Leave until after other question types on the same passage, once you know the text.', 'اتركها حتى تنتهي من بقية الأسئلة على النص نفسه بعد أن تعرفه جيداً.'),
+    traps: [b('Assuming answers follow paragraph order.', 'افتراض أن الإجابات تتبع ترتيب الفقرات.')],
+    worked: { question: '"a reason why colours are kept apart"', reasoning: ['Type: reason.', 'Paragraph B: "even small amounts of coloured glass will tint a batch of clear glass".', 'Answer: B.'] },
+    practice: { route: 'reading/r-glass', label: 'Practise Q1–3 in "How Glass Is Recycled"' },
+    sources: ['ielts-format', 'cam-official-guide'],
+  },
+  {
+    id: 's-features', skill: 'Reading', title: 'Matching Features', qtypes: ['matchFeature'], level: 2,
+    measures: b('Recognising relationships between statements and people, dates or theories.', 'تمييز العلاقة بين العبارات والأشخاص أو التواريخ أو النظريات.'),
+    recognise: 'A list of names/features (A–D) and statements to match.',
+    steps: [b('Highlight every occurrence of each name in the passage first.', 'ظلّل كل ظهور لكل اسم في النص أولاً.'), b('Read around each name and paraphrase what they said/did.', 'اقرأ حول كل اسم وأعد صياغة ما قاله أو فعله.'), b('Match statements by meaning.', 'طابق العبارات حسب المعنى.')],
+    time: b('About 1 minute per statement once names are located.', 'حوالي دقيقة لكل عبارة بعد تحديد مواقع الأسماء.'),
+    traps: [b('A name may appear in several places; read all of them.', 'قد يظهر الاسم في أكثر من مكان؛ اقرأها كلها.')],
+    worked: { question: '"collected wood preserved in river deposits"', reasoning: ['Locate Becker: "assembling oak and pine samples preserved in river gravels".', 'river gravels = river deposits.', 'Answer: B (Becker).'] },
+    practice: { route: 'reading/r-rings', label: 'Practise Q27–30' },
+    sources: ['ielts-format'],
+  },
+  {
+    id: 's-endings', skill: 'Reading', title: 'Matching Sentence Endings', qtypes: ['sentenceEnding'], level: 2,
+    measures: b('Understanding main ideas within sentences and grammatical/logical fit.', 'فهم الأفكار الرئيسية داخل الجمل والتوافق النحوي والمنطقي.'),
+    recognise: 'Sentence beginnings 1–4 and a longer list of endings A–F.',
+    steps: [b('Predict how each beginning could end.', 'توقّع كيف يمكن أن تنتهي كل بداية.'), b('Find the beginning\'s keywords in the text (in order).', 'جد الكلمات المفتاحية للبداية في النص (بالترتيب).'), b('Choose the ending that matches the TEXT, not just grammar.', 'اختر النهاية التي تطابق النص لا التي تناسب القواعد فقط.')],
+    time: b('About 1 minute each.', 'حوالي دقيقة لكل سؤال.'),
+    traps: [b('Endings that are true in general but not stated in the text.', 'نهايات صحيحة عموماً لكنها غير مذكورة في النص.')],
+    worked: { question: '"Tropical trees are less useful for dating because…"', reasoning: ['Text: "where seasons are less distinct".', 'Ending C: "their seasons are not clearly separated".', 'Paraphrase match → C.'] },
+    practice: { route: 'reading/r-rings', label: 'Practise Q31–34' },
+    sources: ['ielts-format'],
+  },
+  {
+    id: 's-mcq-r', skill: 'Reading', title: 'Multiple Choice (Reading)', qtypes: ['mcq'], level: 1,
+    measures: b('Detailed understanding of specific points or the overall argument.', 'الفهم التفصيلي لنقاط محددة أو للحجة العامة.'),
+    recognise: 'A question stem with options A–D.',
+    steps: [b('Read the stem only and locate the section of text.', 'اقرأ رأس السؤال فقط وحدد الجزء المناسب من النص.'), b('Understand the text section, then read options.', 'افهم الجزء من النص ثم اقرأ الخيارات.'), b('Eliminate options that are false, not mentioned, or too extreme.', 'استبعد الخيارات الخاطئة أو غير المذكورة أو المبالغ فيها.')],
+    time: b('1.5 minutes each.', 'دقيقة ونصف لكل سؤال.'),
+    traps: [b('Options that repeat words from the text but change meaning.', 'خيارات تكرر كلمات من النص لكنها تغيّر المعنى.'), b('Overstated options (proven, always, all).', 'خيارات مبالغ فيها مثل proven وalways وall.')],
+    worked: { question: 'Paragraph E: "the extent of this transmission … has not yet been measured precisely". Option A: "has been proven to be widespread".', reasoning: ['A overstates ("proven").', 'C "has not been accurately measured" paraphrases the text.', 'Answer: C.'] },
+    practice: { route: 'reading/r-bees', label: 'Practise Q10–13' },
+    sources: ['ielts-format', 'cam-trainer2'],
+  },
+  {
+    id: 's-completion', skill: 'Reading', title: 'Completion tasks (sentence, summary, note, table, flowchart, diagram)', qtypes: ['sentence', 'summary', 'note', 'table', 'flowchart', 'diagram'], level: 1,
+    measures: b('Locating specific details and fitting them grammatically within a word limit.', 'إيجاد تفاصيل محددة ووضعها بشكل صحيح نحوياً ضمن حد الكلمات.'),
+    recognise: 'Gaps with an instruction such as "NO MORE THAN TWO WORDS" or "ONE WORD ONLY".',
+    steps: [
+      b('Check the word limit. Exceeding it makes the answer wrong.', 'تحقق من حد الكلمات؛ تجاوزه يجعل الإجابة خاطئة.'),
+      b('Predict the type of word (noun? number? adjective?) from grammar.', 'توقّع نوع الكلمة (اسم؟ رقم؟ صفة؟) من القواعد.'),
+      b('Find the area using keywords; copy words exactly from the text.', 'حدد المكان بالكلمات المفتاحية وانسخ الكلمات كما هي من النص.'),
+      b('Re-read the completed sentence: grammar and spelling must be correct.', 'أعد قراءة الجملة بعد الإكمال: يجب أن تكون القواعد والإملاء صحيحة.'),
+    ],
+    time: b('About 1 minute per gap; flowcharts and tables follow text order.', 'حوالي دقيقة لكل فراغ؛ المخططات والجداول تتبع ترتيب النص.'),
+    traps: [b('Changing the form of the word (e.g. plural to singular).', 'تغيير صيغة الكلمة (مثل الجمع إلى المفرد).'), b('Choosing a word from a nearby but different detail.', 'اختيار كلمة من تفصيل قريب لكنه مختلف.')],
+    worked: { question: '"Many wild bees nest in the ground or in ______." (NO MORE THAN TWO WORDS)', reasoning: ['Need a noun phrase (place).', 'Text: "nest in the ground or in hollow stems".', 'Answer: "hollow stems" (2 words, within limit).'] },
+    practice: { route: 'reading/r-glass', label: 'Practise flowchart & diagram in "How Glass Is Recycled"' },
+    sources: ['ielts-format', 'cam-official-guide', 'collins-reading'],
+  },
+  {
+    id: 's-short', skill: 'Reading', title: 'Short Answer Questions', qtypes: ['short'], level: 1,
+    measures: b('Locating and understanding precise factual information.', 'إيجاد معلومات حقائقية دقيقة وفهمها.'),
+    recognise: 'Wh- questions with a word limit.',
+    steps: [b('Identify the question word (what, which, when, how many).', 'حدّد أداة السؤال (what وwhich وwhen وhow many).'), b('Scan for keywords; answers follow text order.', 'امسح الكلمات المفتاحية؛ الإجابات تتبع الترتيب.'), b('Write only the needed words within the limit.', 'اكتب الكلمات المطلوبة فقط ضمن الحد.')],
+    time: b('About 1 minute each.', 'حوالي دقيقة لكل سؤال.'),
+    traps: [b('Writing a full sentence and exceeding the limit.', 'كتابة جملة كاملة وتجاوز الحد.')],
+    worked: { question: '"What do laboratories now use to measure ring widths?" (≤3 words)', reasoning: ['Text: "Laboratories use high-resolution scanners".', 'Answer: "high-resolution scanners".'] },
+    practice: { route: 'reading/r-rings', label: 'Practise Q38–40' },
+    sources: ['ielts-format'],
+  },
+  {
+    id: 's-l-form', skill: 'Listening', title: 'Form, note and table completion (Listening)', qtypes: ['form', 'note', 'table'], level: 1,
+    measures: b('Recording specific factual details such as names, numbers, dates and places.', 'تدوين تفاصيل محددة مثل الأسماء والأرقام والتواريخ والأماكن.'),
+    recognise: 'A form/notes/table with gaps; typically Part 1 and Part 4.',
+    steps: [b('Use the reading time to predict each gap (number? name? noun?).', 'استخدم وقت القراءة لتوقع نوع كل فراغ.'), b('Listen for spelling sequences and repeated confirmations.', 'استمع للتهجئة والتأكيدات المكررة.'), b('Expect corrections: "No, sorry, the twelfth".', 'توقّع التصحيحات مثل: No, sorry, the twelfth.'), b('Check spelling and plurals in the review time.', 'راجع الإملاء والجمع في وقت المراجعة.')],
+    time: b('In the computer-delivered test you type answers directly; use the 2-minute review at the end to check spelling.', 'في الاختبار المحوسب تكتب الإجابات مباشرة؛ استخدم دقيقتي المراجعة في النهاية للتدقيق الإملائي.'),
+    traps: [b('Writing the first number you hear before a correction.', 'كتابة أول رقم تسمعه قبل التصحيح.'), b('Misspelling a name that was spelled out.', 'خطأ إملائي في اسم تمت تهجئته.')],
+    worked: { question: 'Move-in date: ______ September. Audio: "Ideally on the fifteenth… No, sorry, the twelfth".', reasoning: ['First date is a distractor.', 'Correction signal: "No, sorry".', 'Answer: 12th.'] },
+    practice: { route: 'listening/l-lettings', label: 'Practise Part 1: Renting a student room' },
+    sources: ['ielts-format', 'cam-trainer2', 'collins-listening'],
+  },
+  {
+    id: 's-l-mcq', skill: 'Listening', title: 'Multiple Choice (Listening)', qtypes: ['mcq'], level: 2,
+    measures: b('Understanding specific details or the gist while ignoring distractors.', 'فهم تفاصيل محددة أو الفكرة العامة مع تجاهل المشتتات.'),
+    recognise: 'Question stem with options A–C.',
+    steps: [b('Underline the key difference between options before listening.', 'حدد الفرق الرئيسي بين الخيارات قبل الاستماع.'), b('Expect all options to be mentioned; listen for which one is confirmed.', 'توقّع ذكر كل الخيارات واستمع لما يتم تأكيده.'), b('Note signal words: actually, but, instead, originally.', 'انتبه لكلمات الإشارة مثل actually وbut وinstead وoriginally.')],
+    time: b('Read ahead during pauses; do not dwell on a missed question.', 'اقرأ الأسئلة التالية أثناء التوقفات ولا تتوقف عند سؤال فاتك.'),
+    traps: [b('Choosing an option because you hear its exact words.', 'اختيار خيار لأنك سمعت كلماته حرفياً.')],
+    worked: { question: 'Yoga is now held on… Audio: "Tuesday and Thursday… Actually, I should correct that… Wednesday and Friday mornings".', reasoning: ['"Actually, I should correct that" cancels the first info.', 'Answer: B.'] },
+    practice: { route: 'listening/l-community', label: 'Practise Part 2 Q16–20' },
+    sources: ['ielts-format', 'delta-speaking-listening'],
+  },
+  {
+    id: 's-l-map', skill: 'Listening', title: 'Plan, map and diagram labelling', qtypes: ['map', 'diagram'], level: 2,
+    measures: b('Following spatial descriptions and directions.', 'متابعة الأوصاف المكانية والاتجاهات.'),
+    recognise: 'A plan with letters to match to places.',
+    steps: [b('Orient yourself: find the starting point ("you are here", entrance).', 'حدد نقطة البداية مثل المدخل.'), b('Learn direction language: opposite, next to, beyond, at the far end.', 'تعلّم لغة الاتجاهات: opposite وnext to وbeyond وat the far end.'), b('Follow with your finger as the speaker moves.', 'تابع بإصبعك مع حركة المتحدث.')],
+    time: b('Questions follow the order of the description.', 'الأسئلة تتبع ترتيب الوصف.'),
+    traps: [b('"It used to be…" describes an old location.', 'عبارة It used to be تصف موقعاً قديماً.')],
+    worked: { question: 'Reception: "It used to be the reception, but… the reception is now immediately on your right".', reasoning: ['Old position = café (A).', 'New position = right, first room = D.'] },
+    practice: { route: 'listening/l-community', label: 'Practise Part 2 Q11–15' },
+    sources: ['ielts-format'],
+  },
+  {
+    id: 's-l-matching', skill: 'Listening', title: 'Matching (Listening)', qtypes: ['matching'], level: 3,
+    measures: b('Following a conversation and linking ideas to opinions or categories.', 'متابعة محادثة وربط الأفكار بالآراء أو الفئات.'),
+    recognise: 'Items 21–25 and a list of options A–F, usually Part 3.',
+    steps: [b('Paraphrase each option in your head before listening.', 'أعد صياغة كل خيار ذهنياً قبل الاستماع.'), b('Items come in order; options do not.', 'البنود تأتي بالترتيب أما الخيارات فلا.'), b('Wait for the final decision when speakers disagree.', 'انتظر القرار النهائي عندما يختلف المتحدثون.')],
+    time: b('Keep up; one item is usually discussed for 20–40 seconds.', 'تابع بسرعة؛ كل بند يُناقش عادةً 20–40 ثانية.'),
+    traps: [b('An option word heard about a different item.', 'سماع كلمة خيار عند الحديث عن بند آخر.')],
+    worked: { question: 'Surveys: "people will say they waste less than they actually do".', reasoning: ['Under-reporting = bias.', 'Answer: B "may give biased results".'] },
+    practice: { route: 'listening/l-foodwaste', label: 'Practise Part 3 Q21–25' },
+    sources: ['ielts-format'],
+  },
+  {
+    id: 's-w1', skill: 'Writing', title: 'Writing Task 1: overview and key features', qtypes: [], level: 2,
+    measures: b('Task Achievement: selecting, reporting and comparing the main features accurately.', 'معيار إنجاز المهمة: اختيار السمات الرئيسية وعرضها ومقارنتها بدقة.'),
+    recognise: '"Summarise the information by selecting and reporting the main features, and make comparisons where relevant." At least 150 words, about 20 minutes.',
+    steps: [
+      b('Paraphrase the prompt in one sentence (introduction).', 'أعد صياغة السؤال في جملة واحدة (المقدمة).'),
+      b('Write an overview of 2 general trends/features with NO numbers.', 'اكتب نظرة عامة عن اتجاهين أو سمتين عامتين بدون أرقام.'),
+      b('Body 1 and 2: group data logically and support with figures.', 'الفقرتان الأولى والثانية: اجمع البيانات منطقياً وادعمها بالأرقام.'),
+      b('Compare (higher than, while, whereas). No opinions or causes.', 'قارن (higher than وwhile وwhereas)، ولا تذكر آراء أو أسباباً.'),
+    ],
+    time: b('20 minutes: 3 planning, 15 writing, 2 checking.', '20 دقيقة: 3 للتخطيط و15 للكتابة و2 للمراجعة.'),
+    traps: [b('No overview — this limits Task Achievement to around Band 5 in the public descriptors.', 'غياب النظرة العامة — يحدّ من الدرجة إلى حوالي 5 في المعايير المنشورة.'), b('Listing every number without comparison.', 'سرد كل الأرقام دون مقارنة.'), b('Explaining reasons not shown in the data.', 'شرح أسباب غير موجودة في البيانات.')],
+    worked: { question: 'Line graph: cycling in Amsterdam, Copenhagen, London 2000–2020.', reasoning: ['Overview: all rose; Amsterdam/Copenhagen far higher than London; Copenhagen almost caught up.', 'Body 1: Amsterdam vs Copenhagen with figures.', 'Body 2: London with figures and comparison.'] },
+    practice: { route: 'writing', label: 'Open the Writing workspace' },
+    sources: ['ielts-scoring', 'ieltsadvantage', 'delta-writing', 'ielts-simon'],
+  },
+  {
+    id: 's-w2', skill: 'Writing', title: 'Writing Task 2: answering the question fully', qtypes: [], level: 2,
+    measures: b('Task Response: addressing all parts of the prompt with a clear, developed position.', 'معيار الاستجابة للمهمة: تناول كل أجزاء السؤال بموقف واضح ومطوّر.'),
+    recognise: 'At least 250 words, about 40 minutes; Task 2 carries more weight than Task 1.',
+    steps: [
+      b('Identify essay type and every part of the question.', 'حدد نوع المقال وكل أجزاء السؤال.'),
+      b('Plan 2 main ideas, each with explanation + example.', 'خطط لفكرتين رئيسيتين، لكل منهما شرح ومثال.'),
+      b('Introduction: paraphrase + thesis that answers the question.', 'المقدمة: إعادة صياغة + أطروحة تجيب عن السؤال.'),
+      b('Topic sentence → explain → example → link back, in each body paragraph.', 'في كل فقرة: جملة موضوع ← شرح ← مثال ← ربط بالسؤال.'),
+      b('Conclusion restates your position; no new ideas.', 'الخاتمة تعيد موقفك دون أفكار جديدة.'),
+    ],
+    time: b('40 minutes: 5–8 planning, 28–30 writing, 3–5 checking.', '40 دقيقة: 5–8 للتخطيط و28–30 للكتابة و3–5 للمراجعة.'),
+    traps: [b('Answering only one part of a two-part question.', 'الإجابة عن جزء واحد فقط من سؤال من جزأين.'), b('Memorised introductions that do not fit.', 'مقدمات محفوظة لا تناسب السؤال.'), b('Listing many ideas without developing them.', 'سرد أفكار كثيرة دون تطويرها.')],
+    worked: { question: '"Do the advantages of working from home outweigh the disadvantages?"', reasoning: ['Must say which outweighs — not just list both.', 'Thesis: "Although remote work can isolate employees, its benefits for productivity and family life outweigh this drawback."'] },
+    practice: { route: 'writing', label: 'Open the Writing workspace' },
+    sources: ['ielts-scoring', 'ieltsadvantage', 'delta-writing', 'ieltsliz'],
+  },
+  {
+    id: 's-sp2', skill: 'Speaking', title: 'Speaking Part 2: the long turn', qtypes: [], level: 2,
+    measures: b('Fluency and coherence over an extended turn, plus lexical range.', 'الطلاقة والترابط في حديث مطوّل إضافة إلى تنوع المفردات.'),
+    recognise: 'A cue card with a topic and bullet points; 1 minute to prepare, then speak for up to 2 minutes.',
+    steps: [b('Use the minute to write keywords for each bullet, not sentences.', 'استخدم الدقيقة لكتابة كلمات مفتاحية لكل نقطة وليس جملاً.'), b('Add a story/example: when, where, who, feelings.', 'أضف قصة أو مثالاً: متى وأين ومن والمشاعر.'), b('Use past tenses for past experiences; link with then, after that, the reason was.', 'استخدم الماضي للتجارب السابقة واربط بـ then وafter that.'), b('Keep talking until the examiner stops you.', 'استمر في الحديث حتى يوقفك الممتحن.')],
+    time: b('1 minute preparation + up to 2 minutes speaking (official).', 'دقيقة للتحضير وحتى دقيقتين للحديث (رسمياً).'),
+    traps: [b('Stopping after 45 seconds.', 'التوقف بعد 45 ثانية.'), b('Reciting a memorised answer (examiners recognise it).', 'تلاوة إجابة محفوظة (يكتشفها الممتحن).')],
+    worked: { question: 'Describe a skill you learned that is useful.', reasoning: ['Notes: cooking · age 15 · grandmother · burnt rice first time · saves money, healthy.', 'Use a story to reach 2 minutes naturally.'] },
+    practice: { route: 'speaking', label: 'Start Cue Card Practice' },
+    sources: ['ielts-format', 'ielts-scoring', 'e2-ielts', 'delta-speaking-listening'],
+  },
+]

@@ -1,0 +1,10 @@
+{
+  "description": "An interactive IELTS Academic preparation platform with bilingual lessons, AI-powered feedback, personalized study plans, and realistic practice exams.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
